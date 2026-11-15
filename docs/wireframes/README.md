@@ -87,4 +87,4 @@ Every screen shares the same top navigation bar:
 
 ## Link
 
-Figma file: [<add link here>](https://www.figma.com/design/APLSD46kUH3md3pvwedQy2/Untitled?node-id=0-1&p=f&t=bThwaIHGKjgVFrq7-0)
+**Figma file:** [Open Figma Design](https://www.figma.com/design/APLSD46kUH3md3pvwedQy2/Untitled?node-id=0-1&p=f&t=bThwaIHGKjgVFrq7-0)
