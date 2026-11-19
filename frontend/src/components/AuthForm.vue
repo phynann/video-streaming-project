@@ -1,11 +1,17 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import brandMark from '../assets/costream-mark.svg'
+import { useAuth } from '../composables/useAuth'
+import type { UserRole } from '../types/auth'
 
 type AuthMode = 'login' | 'register'
 type AuthField = 'email' | 'password'
 
-defineProps<{ mode: AuthMode }>()
+const props = defineProps<{ mode: AuthMode }>()
+const route = useRoute()
+const router = useRouter()
+const { signInDemo } = useAuth()
 
 const values = reactive({ email: '', password: '' })
 const errors = reactive<Record<AuthField, string>>({ email: '', password: '' })
@@ -13,6 +19,7 @@ const touched = reactive<Record<AuthField, boolean>>({ email: false, password: f
 const attemptedSubmit = ref(false)
 const passwordVisible = ref(false)
 const submitted = ref(false)
+const selectedRole = ref<UserRole>('member')
 
 function validateEmail(): boolean {
   const email = values.email.trim()
@@ -69,6 +76,19 @@ function submitForm(): void {
   const emailIsValid = validateEmail()
   const passwordIsValid = validatePassword()
   submitted.value = emailIsValid && passwordIsValid
+
+  if (!submitted.value) return
+
+  const role = props.mode === 'register' ? 'member' : selectedRole.value
+  signInDemo(values.email, role)
+  const requestedRedirect = route.query.redirect
+  const redirect =
+    typeof requestedRedirect === 'string' &&
+    requestedRedirect.startsWith('/') &&
+    !requestedRedirect.startsWith('//')
+      ? requestedRedirect
+      : '/'
+  router.replace(redirect)
 }
 </script>
 
@@ -90,6 +110,16 @@ function submitForm(): void {
         </header>
 
         <form novalidate @submit.prevent="submitForm">
+          <div v-if="mode === 'login'" class="auth-field">
+            <label for="auth-role">Demo role</label>
+            <select id="auth-role" v-model="selectedRole" aria-describedby="auth-role-help">
+              <option value="member">Member</option>
+              <option value="admin">Admin</option>
+            </select>
+            <p id="auth-role-help" class="auth-role-help">
+              Role selection is for this frontend demo only.
+            </p>
+          </div>
           <div class="auth-field">
             <label for="auth-email">Email address</label>
             <input
@@ -148,9 +178,7 @@ function submitForm(): void {
         </form>
 
         <p v-if="submitted" class="auth-demo-message" role="status">
-          {{ mode === 'login'
-            ? 'Demo only: no account was signed in. Authentication is not connected.'
-            : 'Demo only: no account was created. Authentication is not connected.' }}
+          Demo session started as {{ mode === 'register' ? 'Member' : selectedRole }}. Authentication is not connected.
         </p>
 
         <p class="auth-switch">
@@ -159,7 +187,7 @@ function submitForm(): void {
             {{ mode === 'login' ? 'Register' : 'Log in' }}
           </RouterLink>
         </p>
-        <p class="auth-disclaimer">Frontend demo only. Credentials are not sent or stored.</p>
+        <p class="auth-disclaimer">Frontend demo only. Credentials are not sent or stored; role selection does not provide real authorization.</p>
       </section>
     </div>
   </main>
