@@ -1,0 +1,129 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  MEMBER
+  ADMIN
+}
+
+enum ContentType {
+  MOVIE
+  SERIES
+}
+
+enum EpisodeProcessingStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+}
+
+model User {
+  id           String          @id @default(cuid())
+  email        String          @unique
+  username     String          @unique
+  passwordHash String?
+  displayName  String
+  role         UserRole        @default(MEMBER)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  watchlist    WatchlistItem[]
+  watchHistory WatchHistory[]
+}
+
+model Title {
+  id             String          @id @default(cuid())
+  title          String
+  description    String
+  type           ContentType
+  year           Int
+  rating         String
+  score          Float
+  popularity     Float           @default(0)
+  genre          String
+  artClass       String
+  featured       Boolean         @default(false)
+  runtimeMinutes Int?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  seasons        Season[]
+  watchlist      WatchlistItem[]
+
+  @@index([type])
+  @@index([genre])
+}
+
+model Season {
+  id        String    @id @default(cuid())
+  titleId   String
+  number    Int
+  title     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  series    Title     @relation(fields: [titleId], references: [id], onDelete: Cascade)
+  episodes  Episode[]
+
+  @@unique([titleId, number])
+}
+
+model Episode {
+  id                String                  @id @default(cuid())
+  seasonId          String
+  number            Int
+  title             String
+  description       String
+  durationMinutes   Int
+  processingStatus  EpisodeProcessingStatus @default(PENDING)
+  sourceVideoPath   String?
+  playbackVideoPath String?
+  thumbnailPath     String?
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+  season            Season                  @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  subtitleTracks    SubtitleTrack[]
+  watchHistory      WatchHistory[]
+
+  @@unique([seasonId, number])
+}
+
+model SubtitleTrack {
+  id        String   @id @default(cuid())
+  episodeId String
+  language  String
+  filePath  String
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  episode   Episode  @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+
+  @@unique([episodeId, language])
+}
+
+model WatchHistory {
+  id                  String   @id @default(cuid())
+  userId              String
+  episodeId           String
+  lastPositionSeconds Int      @default(0)
+  lastWatchedAt       DateTime @default(now())
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  episode             Episode  @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, episodeId])
+  @@index([userId, lastWatchedAt])
+}
+
+model WatchlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  titleId   String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     Title    @relation(fields: [titleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, titleId])
+  @@index([userId])
+}
